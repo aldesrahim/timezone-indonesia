@@ -1,0 +1,15 @@
+{
+  "name": "timezone-indonesia",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Indonesia's four IANA timezone boundaries, filtered from timezone-boundary-builder",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sync": "node --max-old-space-size=8192 scripts/sync.mjs",
+    "validate": "node scripts/validate.mjs"
+  }
+}

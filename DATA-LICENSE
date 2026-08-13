@@ -1,0 +1,50 @@
+Open Database License (ODbL) v1.0
+=================================
+
+This file covers everything under dist/. The code in this repository is MIT
+licensed: see LICENSE.
+
+Attribution
+-----------
+
+    Timezone boundaries from timezone-boundary-builder
+    (https://github.com/evansiroky/timezone-boundary-builder), derived from
+    OpenStreetMap data, © OpenStreetMap contributors, ODbL 1.0.
+
+Provenance
+----------
+
+dist/indonesia-timezones.geojson is a filtered subset of the "timezones"
+(comprehensive) GeoJSON build published by timezone-boundary-builder, which is
+itself derived from OpenStreetMap. Four features are kept and the remaining
+geometry is passed through unchanged, at upstream precision. The upstream
+release each build came from is recorded in dist/metadata.json.
+
+Upstream code is MIT licensed; upstream data is ODbL 1.0 because it derives
+from OpenStreetMap. The filtered output here is a Derivative Database and
+stays under ODbL 1.0.
+
+License
+-------
+
+The full text of the Open Database License v1.0 is available at:
+
+    https://opendatacommons.org/licenses/odbl/1-0/
+
+Section 4.4 of that license permits conveying the license by its URI, which is
+what this file does.
+
+What this means in practice
+---------------------------
+
+  - Serving results computed from this data (for example, returning a timezone
+    for a coordinate in an API response) produces a Produced Work. Produced
+    Works require attribution, not share-alike.
+
+  - Redistributing the database itself, or a modified version of it, triggers
+    share-alike: the redistributed database must also be offered under ODbL
+    1.0. This repository satisfies that by being public.
+
+  - Keep the attribution string above with any copy you distribute. It is also
+    carried in the GeoJSON file itself, in the top-level "attribution"
+    property, so it survives the file being copied out of this repository.

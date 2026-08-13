@@ -1,0 +1,57 @@
+{
+  "upstream_release": "2026c",
+  "upstream_asset": "timezones.geojson.zip",
+  "upstream_url": "https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026c",
+  "generated_at": "2026-08-13T02:38:07Z",
+  "license": "ODbL-1.0",
+  "attribution": "Timezone boundaries from timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder), derived from OpenStreetMap data, © OpenStreetMap contributors, ODbL 1.0.",
+  "zones": [
+    {
+      "tzid": "Asia/Jakarta",
+      "abbreviation": "WIB",
+      "utc_offset": "+07:00",
+      "bbox": [
+        94.771712,
+        -9.030136,
+        116.48418,
+        6.27445
+      ]
+    },
+    {
+      "tzid": "Asia/Jayapura",
+      "abbreviation": "WIT",
+      "utc_offset": "+09:00",
+      "bbox": [
+        123.92323,
+        -9.386136,
+        141.019444,
+        3.407596
+      ]
+    },
+    {
+      "tzid": "Asia/Makassar",
+      "abbreviation": "WITA",
+      "utc_offset": "+08:00",
+      "bbox": [
+        113.834335,
+        -11.208567,
+        127.754,
+        5.763952
+      ]
+    },
+    {
+      "tzid": "Asia/Pontianak",
+      "abbreviation": "WIB",
+      "utc_offset": "+07:00",
+      "bbox": [
+        108.138652,
+        -5.188271,
+        115.849359,
+        2.31486
+      ]
+    }
+  ],
+  "sha256": {
+    "indonesia-timezones.geojson": "99614fe3e75377d81aa603ff747083dfe5b9d8ef74c03080cde2e3224b8ce8ed"
+  }
+}

@@ -1,0 +1,71 @@
+name: sync
+
+# Check upstream monthly. timezone-boundary-builder ships a handful of releases
+# a year, so a daily schedule would be ~365 no-op runs for the same result.
+# Use the manual trigger when a tzdb announcement warrants an immediate pull.
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild even if the upstream release is unchanged'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Filter upstream release
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: node --max-old-space-size=8192 scripts/sync.mjs
+
+      - name: Validate
+        if: steps.sync.outputs.changed == 'true'
+        run: node scripts/validate.mjs
+
+      - name: Open pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sync.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain dist)" ]; then
+            echo "dist/ is byte-identical to main, nothing to propose"
+            exit 0
+          fi
+
+          branch="data/tzbb-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add dist
+          git commit -m "data: sync tzbb ${TAG}"
+          git push --force origin "$branch"
+
+          # A boundary that actually moved should be reviewed, not merged blind.
+          gh pr create \
+            --base "${{ github.ref_name }}" \
+            --head "$branch" \
+            --title "data: sync tzbb ${TAG}" \
+            --body "Filtered from upstream release [\`${TAG}\`](https://github.com/evansiroky/timezone-boundary-builder/releases/tag/${TAG}). Validation passed. Check \`dist/metadata.json\` for bbox changes before merging." \
+            || gh pr edit "$branch" --title "data: sync tzbb ${TAG}"

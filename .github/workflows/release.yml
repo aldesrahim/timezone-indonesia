@@ -1,0 +1,48 @@
+name: release
+
+# When a sync pull request lands on the default branch, publish a release whose
+# tag mirrors the upstream release, so consumers can pin a version without
+# cloning the repository.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate before publishing
+        run: node scripts/validate.mjs
+
+      - name: Publish release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(node -p "require('./dist/metadata.json').upstream_release")
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists, refreshing assets"
+            gh release upload "$tag" dist/indonesia-timezones.geojson dist/metadata.json --clobber
+          else
+            gh release create "$tag" \
+              --title "$tag" \
+              --notes "Indonesia timezone boundaries filtered from timezone-boundary-builder [\`${tag}\`](https://github.com/evansiroky/timezone-boundary-builder/releases/tag/${tag}). Data is ODbL 1.0, © OpenStreetMap contributors." \
+              dist/indonesia-timezones.geojson dist/metadata.json
+          fi
