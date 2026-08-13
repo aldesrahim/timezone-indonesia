@@ -143,7 +143,7 @@ schedule would mean hundreds of no-op runs, each pulling a 51 MB download, for t
 the manual dispatch — with `force` to rebuild even on an unchanged tag — when a tzdb announcement
 warrants an immediate pull.
 
-Running it locally needs nothing but Node 20+ and `unzip`; there are no dependencies to install.
+Running it locally needs nothing but Node 20+, `curl` and `unzip`; there are no packages to install.
 
 ```sh
 npm run sync                                        # download, filter, write dist/
@@ -154,7 +154,8 @@ npm run validate                                    # assertions over dist/
 
 The unzipped upstream build is a ~170 MB single-line JSON document, so `npm run sync` raises the
 Node heap. Whatever the source of the archive, its SHA-256 is checked against the release asset
-before anything is parsed.
+before anything is parsed. Forcing a rebuild of a release that is already committed is a no-op: the
+output is byte-identical, `generated_at` is left alone, and nothing shows up as a change.
 
 ## Validation
 

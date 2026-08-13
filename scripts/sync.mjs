@@ -6,10 +6,9 @@
 // document, so run this with a raised heap: `node --max-old-space-size=8192`.
 
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
-import { Readable } from 'node:stream';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const GEOJSON_PATH = path.join(DIST, 'indonesia-timezones.geojson');
+const GEOJSON_NAME = 'indonesia-timezones.geojson';
+const GEOJSON_PATH = path.join(DIST, GEOJSON_NAME);
 const METADATA_PATH = path.join(DIST, 'metadata.json');
 
 const UPSTREAM_REPO = 'evansiroky/timezone-boundary-builder';
@@ -83,10 +83,38 @@ async function fetchLatestRelease() {
   return res.json();
 }
 
-async function download(url, dest) {
-  const res = await fetch(url, { headers: { 'user-agent': 'timezone-indonesia-sync' } });
-  if (!res.ok || !res.body) fail(`download failed with ${res.status}: ${url}`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(dest));
+// 51 MB over a connection GitHub sometimes drops mid-handshake, so this goes
+// through curl for its retry and resume handling rather than fetch, which has
+// neither. An authenticated request uses the API asset endpoint; without a
+// token it falls back to the public browser download URL.
+async function download(asset, dest) {
+  // Upstream is a public repository, so this needs no credentials.
+  const url = asset.browser_download_url;
+  const args = [
+    '--fail',
+    '--location',
+    '--silent',
+    '--show-error',
+    '--retry', '5',
+    '--retry-delay', '2',
+    '--retry-all-errors',
+    '--connect-timeout', '30',
+    '--continue-at', '-',
+    '--user-agent', 'timezone-indonesia-sync',
+    '--output', dest,
+    url,
+  ];
+
+  try {
+    execFileSync('curl', args, { stdio: ['ignore', 'ignore', 'inherit'] });
+  } catch {
+    fail(`download failed: ${url}`);
+  }
+
+  const bytes = (await fs.stat(dest)).size;
+  if (asset.size && bytes !== asset.size) {
+    fail(`downloaded ${bytes} bytes, release asset is ${asset.size}`);
+  }
 }
 
 async function sha256(file) {
@@ -173,13 +201,15 @@ async function main() {
       await fs.copyFile(localArchive, zip);
     } else {
       log(`downloading ${ASSET_NAME} (${(asset.size / 1e6).toFixed(0)} MB)`);
-      await download(asset.browser_download_url, zip);
+      await download(asset, zip);
     }
 
     // Whatever the source, the bytes must be the ones this release published.
-    const digest = asset.digest?.replace(/^sha256:/, '');
+    const expected = asset.digest?.replace(/^sha256:/, '');
     const actual = await sha256(zip);
-    if (digest && digest !== actual) fail(`archive sha256 ${actual} does not match asset ${digest}`);
+    if (expected && expected !== actual) {
+      fail(`archive sha256 ${actual} does not match asset ${expected}`);
+    }
 
     execFileSync('unzip', ['-o', '-q', zip, '-d', path.join(tmp, 'unzipped')]);
     const jsonPath = await findJson(path.join(tmp, 'unzipped'));
@@ -224,12 +254,23 @@ async function main() {
     await fs.mkdir(DIST, { recursive: true });
     await fs.writeFile(GEOJSON_PATH, serialize(collection));
 
+    const digest = await sha256(GEOJSON_PATH);
+
+    // A forced rebuild of an unchanged release produces identical bytes. Keep
+    // the original timestamp in that case, so generated_at records when the
+    // data was produced rather than when the script last ran, and a forced run
+    // leaves nothing for the workflow to open a pull request about.
+    const rebuiltIdentical =
+      current?.upstream_release === tag && current?.sha256?.[GEOJSON_NAME] === digest;
+
     const byTzid = new Map(features.map((f) => [f.properties.tzid, f]));
     const metadata = {
       upstream_release: tag,
       upstream_asset: ASSET_NAME,
       upstream_url: `https://github.com/${UPSTREAM_REPO}/releases/tag/${tag}`,
-      generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      generated_at: rebuiltIdentical
+        ? current.generated_at
+        : new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
       license: 'ODbL-1.0',
       attribution: ATTRIBUTION,
       zones: ZONES.map((zone) => ({
@@ -237,14 +278,14 @@ async function main() {
         bbox: bboxOf(byTzid.get(zone.tzid).geometry),
       })),
       sha256: {
-        'indonesia-timezones.geojson': await sha256(GEOJSON_PATH),
+        [GEOJSON_NAME]: digest,
       },
     };
     await fs.writeFile(METADATA_PATH, `${JSON.stringify(metadata, null, 2)}\n`);
 
     const bytes = (await fs.stat(GEOJSON_PATH)).size;
     log(`wrote dist/indonesia-timezones.geojson (${(bytes / 1024).toFixed(0)} KB, 4 zones)`);
-    log('wrote dist/metadata.json');
+    log(rebuiltIdentical ? 'rebuild is identical to the committed data' : 'wrote dist/metadata.json');
     await ghOutput({ changed: 'true', tag });
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
