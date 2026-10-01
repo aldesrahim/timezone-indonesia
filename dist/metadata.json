@@ -1,8 +1,8 @@
 {
-  "upstream_release": "2026c",
+  "upstream_release": "2026d",
   "upstream_asset": "timezones.geojson.zip",
-  "upstream_url": "https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026c",
-  "generated_at": "2026-08-13T02:38:07Z",
+  "upstream_url": "https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026d",
+  "generated_at": "2026-10-01T09:50:14Z",
   "license": "ODbL-1.0",
   "attribution": "Timezone boundaries from timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder), derived from OpenStreetMap data, © OpenStreetMap contributors, ODbL 1.0.",
   "zones": [
@@ -52,6 +52,6 @@
     }
   ],
   "sha256": {
-    "indonesia-timezones.geojson": "99614fe3e75377d81aa603ff747083dfe5b9d8ef74c03080cde2e3224b8ce8ed"
+    "indonesia-timezones.geojson": "e5e0d4588c4d00686815c126e2a31d930fe3e320ba85aab2a3e140135222e8a6"
   }
 }
